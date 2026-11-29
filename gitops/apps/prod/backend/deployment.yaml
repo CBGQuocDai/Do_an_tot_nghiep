@@ -24,7 +24,7 @@ spec:
       containers:
         - name: backend
           # Tag do ImageUpdateAutomation tự cập nhật theo marker $imagepolicy, không sửa tay
-          image: registry.daidq.io.vn/do_an/da-backend:2b6fba3-1795939091 # {"$imagepolicy": "flux-system:da-backend"}
+          image: registry.daidq.io.vn/do_an/da-backend:c6a96e0-1795939182 # {"$imagepolicy": "flux-system:da-backend"}
           ports:
             - name: http
               containerPort: 8083
