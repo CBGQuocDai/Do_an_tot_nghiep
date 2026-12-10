@@ -2,8 +2,8 @@
 creation_rules:
   # .env / .json: mã hoá toàn bộ giá trị
   - path_regex: gitops/.*\.sops\.(env|json)$
-    age: age16ez9e4fpjespmd0e2nea0p28c4snaytwcq05t580wts5tdaymvjssz68du
+    age: age1dehjqm73xkyljxkuvf7a0cjz03cnklaptsdj0qk4z07cfqekgqkq7q55hx
   # Secret manifest: chỉ mã hoá data/stringData, giữ metadata đọc được
   - path_regex: gitops/.*\.sops\.yaml$
     encrypted_regex: ^(data|stringData)$
-    age: age16ez9e4fpjespmd0e2nea0p28c4snaytwcq05t580wts5tdaymvjssz68du
+    age: age1dehjqm73xkyljxkuvf7a0cjz03cnklaptsdj0qk4z07cfqekgqkq7q55hx
