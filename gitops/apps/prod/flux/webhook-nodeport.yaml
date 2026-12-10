@@ -13,3 +13,22 @@ spec:
       port: 80
       targetPort: http-webhook
       nodePort: 30292
+---
+# NetworkPolicy allow-webhooks của Flux chỉ cho pod trong cụm → mở cổng webhook cho request từ ngoài (đã có HMAC kiểm tra)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-webhooks-public
+  namespace: flux-system
+spec:
+  podSelector:
+    matchLabels:
+      app: notification-controller
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - protocol: TCP
+          port: 9292
