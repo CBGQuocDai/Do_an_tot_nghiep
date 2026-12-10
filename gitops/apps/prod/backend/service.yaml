@@ -1,4 +1,3 @@
-# Cloudflare Tunnel (namespace cloudflared) gọi vào Service này
 apiVersion: v1
 kind: Service
 metadata:

@@ -5,3 +5,4 @@ resources:
   - image-policies.yaml
   - image-update-automation.yaml
   - receiver.yaml
+  - webhook-nodeport.yaml

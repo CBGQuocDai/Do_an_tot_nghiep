@@ -4,12 +4,12 @@
 
 ```
 push main (DA_Backend / DA_Frontend)
-  └─ GitHub Actions: test → build & push registry.daidq.io.vn/do_an/<app>:<sha>-<unix time>
+  └─ GitHub Actions: test → build & push asia-southeast1-docker.pkg.dev/do-an-tot-nghiep-516616/da/<app>:<sha>-<unix time>
        └─ POST webhook (HMAC) ──► Flux Receiver ci-image-push
-                                    └─ ImageRepository quét Harbor ngay
+                                    └─ ImageRepository quét Artifact Registry ngay
                                          └─ ImagePolicy chọn tag có số lớn nhất (mới nhất)
                                               └─ ImageUpdateAutomation sửa tag trong apps/prod, commit lên main
-                                                   └─ Kustomization apps apply → rolling update
+                                                   └─ Kustomization apps apply → Recreate pod
 ```
 
 ## Cấu trúc
@@ -20,8 +20,9 @@ gitops/
 │   ├── flux-system/          # do flux bootstrap sinh ra, không sửa tay
 │   └── apps.yaml             # Kustomization "apps" → ./gitops/apps/prod (có giải mã SOPS)
 ├── apps/prod/
-│   ├── backend/, frontend/   # Deployment (hostPort backend :8083, frontend :3000) + Service
+│   ├── backend/, frontend/   # Deployment (hostPort backend :8083, frontend :80) + Service
 │   ├── flux/                 # ImageRepository, ImagePolicy, ImageUpdateAutomation, Receiver + Service NodePort webhook :30292
+│   ├── registry/             # CronJob làm mới imagePullSecret ar-pull (token SA của VM)
 │   └── secrets/              # *.sops.{env,json,yaml} — đã mã hoá, sinh bằng script
 ├── scripts/seal-secrets.sh   # secrets.env + .env/gcloud.json backend → secret đã mã hoá + .sops.yaml
 └── secrets.env.example       # mẫu cho gitops/secrets.env (gitignore)
@@ -60,7 +61,7 @@ Mọi giá trị nằm trong **một file** `gitops/secrets.env` (gitignore) + `
 
 ```sh
 cp gitops/secrets.env.example gitops/secrets.env
-# điền AGE_PUBLIC_KEY, HARBOR_USERNAME, HARBOR_PASSWORD; FLUX_WEBHOOK_TOKEN để trống thì script tự sinh
+# điền AGE_PUBLIC_KEY; FLUX_WEBHOOK_TOKEN để trống thì script tự sinh
 gitops/scripts/seal-secrets.sh     # cần sops >= 3.9, jq, openssl
 ```
 
@@ -75,8 +76,9 @@ Script sinh `.sops.yaml` và toàn bộ `gitops/apps/prod/secrets/*.sops.*`; b�
 
 ### 4. Hạ tầng
 
-- Pod mở hostPort 8083 (backend), 3000 (frontend) trên node; Cloudflare Tunnel trỏ `api-da.daidq.io.vn` → `localhost:8083`, `da.daidq.io.vn` → `localhost:3000`. Webhook Flux ở NodePort 30292.
-- Node k3s phải resolve và pull được `registry.daidq.io.vn` (qua Tailscale).
+- VM `da-k3s` có IP tĩnh `34.143.239.56` (address `da-k3s-ip`); firewall `da-allow-k3s-public` mở tcp 80, 8083, 30292 cho tag `k3s`.
+- Frontend: `http://34.143.239.56` (hostPort 80), backend: `http://34.143.239.56:8083` (hostPort 8083), webhook Flux: NodePort 30292.
+- Pull image: SA của VM cần `artifactregistry.reader`; CronJob `do-an/ar-pull-secret` ghi token vào secret `ar-pull` mỗi 10 phút.
 
 ### 5. Push và cấu hình GitHub
 
@@ -90,9 +92,9 @@ Trong **cả 2 repo** DA_Backend và DA_Frontend (Settings → Secrets and varia
 
 | Loại     | Tên                   | Giá trị                                           |
 |----------|-----------------------|---------------------------------------------------|
-| Secret   | `FLUX_WEBHOOK_URL`    | `http://100.118.32.97:30292` + webhookPath ở trên (runner CI đi qua Tailscale) |
+| Secret   | `FLUX_WEBHOOK_URL`    | `http://34.143.239.56:30292` + webhookPath ở trên |
 | Secret   | `FLUX_WEBHOOK_TOKEN`  | `FLUX_WEBHOOK_TOKEN` trong `gitops/secrets.env`   |
-| Variable | `NEXT_PUBLIC_API_URL` | `https://api-da.daidq.io.vn/api` (chỉ frontend) |
+| Variable | `NEXT_PUBLIC_API_URL` | `http://34.143.239.56:8083/api` (chỉ frontend) |
 
 ## Vận hành
 

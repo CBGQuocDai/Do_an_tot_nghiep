@@ -8,6 +8,9 @@ metadata:
 spec:
   replicas: 1
   revisionHistoryLimit: 3
+  # hostPort chỉ 1 pod giữ được trên node → phải xoá pod cũ trước khi tạo pod mới
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: da-backend
@@ -16,6 +19,9 @@ spec:
       labels:
         app.kubernetes.io/name: da-backend
     spec:
+      # Token Artifact Registry do CronJob ar-pull-secret làm mới
+      imagePullSecrets:
+        - name: ar-pull
       containers:
         - name: backend
           # Tag do ImageUpdateAutomation tự cập nhật theo marker $imagepolicy, không sửa tay
@@ -23,11 +29,16 @@ spec:
           ports:
             - name: http
               containerPort: 8083
+              # Public: http://34.143.239.56:8083
+              hostPort: 8083
           env:
             - name: PORT
               value: "8083"
             - name: GOOGLE_APPLICATION_CREDENTIALS
               value: /var/secrets/gcp/gcloud.json
+            # Ghi đè giá trị trong backend-env (env thắng envFrom)
+            - name: CORS_ALLOWED_ORIGINS
+              value: http://34.143.239.56
           envFrom:
             - secretRef:
                 name: backend-env

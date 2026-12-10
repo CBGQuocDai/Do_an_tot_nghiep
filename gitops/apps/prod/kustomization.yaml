@@ -6,4 +6,4 @@ resources:
   - backend
   - frontend
   - flux
-  # - cloudflared  # bật khi đã có cloudflared-token.sops.yaml
+  - registry

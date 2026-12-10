@@ -8,6 +8,9 @@ metadata:
 spec:
   replicas: 1
   revisionHistoryLimit: 3
+  # hostPort chỉ 1 pod giữ được trên node → phải xoá pod cũ trước khi tạo pod mới
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: da-frontend
@@ -16,6 +19,9 @@ spec:
       labels:
         app.kubernetes.io/name: da-frontend
     spec:
+      # Token Artifact Registry do CronJob ar-pull-secret làm mới
+      imagePullSecrets:
+        - name: ar-pull
       containers:
         - name: frontend
           # Tag do ImageUpdateAutomation tự cập nhật theo marker $imagepolicy, không sửa tay
@@ -23,6 +29,8 @@ spec:
           ports:
             - name: http
               containerPort: 3000
+              # Public: http://34.143.239.56 (IP tĩnh da-k3s-ip, firewall da-allow-k3s-public)
+              hostPort: 80
           livenessProbe:
             tcpSocket:
               port: http

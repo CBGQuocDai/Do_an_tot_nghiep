@@ -67,12 +67,7 @@ secret() {
     '{apiVersion: "v1", kind: "Secret", metadata: {name: $name, namespace: $ns}, type: $type, stringData: {($key): $val}}'
 }
 
-# Image kéo từ Artifact Registry bằng SA gắn vào VM → không cần imagePullSecret
-if [[ -n ${CLOUDFLARE_TUNNEL_TOKEN:-} ]]; then
-  secret tunnel-token cloudflared Opaque token "$CLOUDFLARE_TUNNEL_TOKEN" | seal "$OUT/cloudflared-token.sops.yaml"
-else
-  echo "⚠ Chưa có CLOUDFLARE_TUNNEL_TOKEN → bỏ qua cloudflared-token.sops.yaml" >&2
-fi
+# Secret pull image Artifact Registry do CronJob apps/prod/registry tự làm mới → không mã hoá ở đây
 secret webhook-token flux-system Opaque token "$FLUX_WEBHOOK_TOKEN" | seal "$OUT/webhook-token.sops.yaml"
 seal "$OUT/backend.sops.env" < "$BACKEND_ENV_FILE"
 seal "$OUT/gcloud.sops.json" < "$GCP_CREDENTIALS_FILE"

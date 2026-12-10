@@ -1,0 +1,15 @@
+# Mở Receiver của Flux ra ngoài qua NodePort 30292 (firewall da-allow-k3s-public) để GitHub Actions gọi webhook
+apiVersion: v1
+kind: Service
+metadata:
+  name: webhook-receiver-public
+  namespace: flux-system
+spec:
+  type: NodePort
+  selector:
+    app: notification-controller
+  ports:
+    - name: http
+      port: 80
+      targetPort: http-webhook
+      nodePort: 30292
