@@ -8,9 +8,6 @@ metadata:
 spec:
   replicas: 1
   revisionHistoryLimit: 3
-  # hostPort chỉ 1 pod giữ được → tắt pod cũ trước rồi mới tạo pod mới
-  strategy:
-    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: da-backend
@@ -19,17 +16,13 @@ spec:
       labels:
         app.kubernetes.io/name: da-backend
     spec:
-      imagePullSecrets:
-        - name: harbor-pull
       containers:
         - name: backend
           # Tag do ImageUpdateAutomation tự cập nhật theo marker $imagepolicy, không sửa tay
-          image: registry.daidq.io.vn/do_an/da-backend:39b41b2-1796100239 # {"$imagepolicy": "flux-system:da-backend"}
+          image: asia-southeast1-docker.pkg.dev/do-an-tot-nghiep-516616/da/da-backend:latest # {"$imagepolicy": "flux-system:da-backend"}
           ports:
             - name: http
               containerPort: 8083
-              # Giống docker -p 8083:8083 → Cloudflare Tunnel trỏ api-da.daidq.io.vn tới localhost:8083
-              hostPort: 8083
           env:
             - name: PORT
               value: "8083"

@@ -8,7 +8,6 @@ cd "$ROOT"
 
 ENV_FILE=${ENV_FILE:-gitops/secrets.env}
 OUT=gitops/apps/prod/secrets
-REGISTRY=registry.daidq.io.vn
 
 for cmd in sops jq openssl; do
   command -v "$cmd" >/dev/null || { echo "Thiếu lệnh: $cmd" >&2; exit 1; }
@@ -22,7 +21,7 @@ while IFS= read -r line || [[ -n $line ]]; do
   printf -v "${BASH_REMATCH[1]}" '%s' "${BASH_REMATCH[2]}"
 done < "$ENV_FILE"
 
-for var in AGE_PUBLIC_KEY HARBOR_USERNAME HARBOR_PASSWORD BACKEND_ENV_FILE GCP_CREDENTIALS_FILE; do
+for var in AGE_PUBLIC_KEY BACKEND_ENV_FILE GCP_CREDENTIALS_FILE; do
   [[ -n ${!var:-} ]] || { echo "Thiếu $var trong $ENV_FILE" >&2; exit 1; }
 done
 [[ -f $BACKEND_ENV_FILE ]] || { echo "Không thấy $BACKEND_ENV_FILE" >&2; exit 1; }
@@ -68,11 +67,12 @@ secret() {
     '{apiVersion: "v1", kind: "Secret", metadata: {name: $name, namespace: $ns}, type: $type, stringData: {($key): $val}}'
 }
 
-dockerconfig=$(jq -nc --arg r "$REGISTRY" --arg u "$HARBOR_USERNAME" --arg p "$HARBOR_PASSWORD" \
-  '{auths: {($r): {username: $u, password: $p, auth: ("\($u):\($p)" | @base64)}}}')
-
-secret harbor-pull do-an kubernetes.io/dockerconfigjson .dockerconfigjson "$dockerconfig" | seal "$OUT/harbor-pull.sops.yaml"
-secret harbor-pull flux-system kubernetes.io/dockerconfigjson .dockerconfigjson "$dockerconfig" | seal "$OUT/harbor-pull-flux.sops.yaml"
+# Image kéo từ Artifact Registry bằng SA gắn vào VM → không cần imagePullSecret
+if [[ -n ${CLOUDFLARE_TUNNEL_TOKEN:-} ]]; then
+  secret tunnel-token cloudflared Opaque token "$CLOUDFLARE_TUNNEL_TOKEN" | seal "$OUT/cloudflared-token.sops.yaml"
+else
+  echo "⚠ Chưa có CLOUDFLARE_TUNNEL_TOKEN → bỏ qua cloudflared-token.sops.yaml" >&2
+fi
 secret webhook-token flux-system Opaque token "$FLUX_WEBHOOK_TOKEN" | seal "$OUT/webhook-token.sops.yaml"
 seal "$OUT/backend.sops.env" < "$BACKEND_ENV_FILE"
 seal "$OUT/gcloud.sops.json" < "$GCP_CREDENTIALS_FILE"

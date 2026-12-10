@@ -1,4 +1,4 @@
-# Truy cập nội bộ cluster; từ ngoài vào qua hostPort 3000 trong deployment.yaml
+# Cloudflare Tunnel (namespace cloudflared) gọi vào Service này
 apiVersion: v1
 kind: Service
 metadata:

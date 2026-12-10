@@ -1,5 +1,6 @@
-# Flux quét Harbor để lấy danh sách tag; CI gọi webhook (receiver.yaml) để quét ngay,
-# interval chỉ là dự phòng khi webhook lỗi
+# Flux quét Artifact Registry để lấy danh sách tag; CI gọi webhook (receiver.yaml) để quét ngay,
+# interval là dự phòng khi webhook lỗi.
+# provider: gcp → lấy token từ metadata server của VM (SA gắn vào VM có artifactregistry.reader), không cần secret
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
@@ -7,10 +8,9 @@ metadata:
   name: da-backend
   namespace: flux-system
 spec:
-  image: registry.daidq.io.vn/do_an/da-backend
-  interval: 30m0s
-  secretRef:
-    name: harbor-pull
+  image: asia-southeast1-docker.pkg.dev/do-an-tot-nghiep-516616/da/da-backend
+  interval: 5m0s
+  provider: gcp
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
@@ -18,7 +18,6 @@ metadata:
   name: da-frontend
   namespace: flux-system
 spec:
-  image: registry.daidq.io.vn/do_an/da-frontend
-  interval: 30m0s
-  secretRef:
-    name: harbor-pull
+  image: asia-southeast1-docker.pkg.dev/do-an-tot-nghiep-516616/da/da-frontend
+  interval: 5m0s
+  provider: gcp
