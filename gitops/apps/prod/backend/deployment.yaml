@@ -29,8 +29,9 @@ spec:
           ports:
             - name: http
               containerPort: 8083
-              # Public: http://34.143.239.56:8083
+              # Chỉ nghe trên localhost của node; nginx proxy https://da.daidq.io.vn/api/ vào
               hostPort: 8083
+              hostIP: 127.0.0.1
           env:
             - name: PORT
               value: "8083"
@@ -38,7 +39,7 @@ spec:
               value: /var/secrets/gcp/gcloud.json
             # Ghi đè giá trị trong backend-env (env thắng envFrom)
             - name: CORS_ALLOWED_ORIGINS
-              value: http://34.143.239.56
+              value: https://da.daidq.io.vn
           envFrom:
             - secretRef:
                 name: backend-env
