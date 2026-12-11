@@ -1,4 +1,4 @@
-# Mở Receiver của Flux ra ngoài qua NodePort 30292 (firewall da-allow-k3s-public) để GitHub Actions gọi webhook
+# NodePort 30292 cho nginx trên VM proxy https://da.daidq.io.vn/hook/ vào Receiver (cổng không mở ra Internet)
 apiVersion: v1
 kind: Service
 metadata:

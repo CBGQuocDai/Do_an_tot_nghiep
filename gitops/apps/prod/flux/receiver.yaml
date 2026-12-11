@@ -1,6 +1,6 @@
 # Webhook cho GitHub Actions gọi sau khi push image → Flux quét Artifact Registry ngay lập tức.
 # Request phải có header X-Signature: sha256=<HMAC-SHA256(body, token)>.
-# URL: http://34.143.239.56:30292 + status.webhookPath của Receiver này (Service NodePort ở webhook-nodeport.yaml).
+# URL: https://da.daidq.io.vn + status.webhookPath (nginx trên VM → NodePort 30292 ở webhook-nodeport.yaml).
 apiVersion: notification.toolkit.fluxcd.io/v1
 kind: Receiver
 metadata:

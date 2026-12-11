@@ -20,10 +20,11 @@ gitops/
 │   ├── flux-system/          # do flux bootstrap sinh ra, không sửa tay
 │   └── apps.yaml             # Kustomization "apps" → ./gitops/apps/prod (có giải mã SOPS)
 ├── apps/prod/
-│   ├── backend/, frontend/   # Deployment (hostPort backend :8083, frontend :80) + Service
+│   ├── backend/, frontend/   # Deployment (hostPort 127.0.0.1: backend :8083, frontend :3000) + Service
 │   ├── flux/                 # ImageRepository, ImagePolicy, ImageUpdateAutomation, Receiver + Service NodePort webhook :30292
 │   ├── registry/             # CronJob làm mới imagePullSecret ar-pull (token SA của VM)
 │   └── secrets/              # *.sops.{env,json,yaml} — đã mã hoá, sinh bằng script
+├── host/nginx-da.conf       # nginx trên VM (bản đang chạy, đã có phần certbot thêm vào)
 ├── scripts/seal-secrets.sh   # secrets.env + .env/gcloud.json backend → secret đã mã hoá + .sops.yaml
 └── secrets.env.example       # mẫu cho gitops/secrets.env (gitignore)
 ```
@@ -76,8 +77,21 @@ Script sinh `.sops.yaml` và toàn bộ `gitops/apps/prod/secrets/*.sops.*`; b�
 
 ### 4. Hạ tầng
 
-- VM `da-k3s` có IP tĩnh `34.143.239.56` (address `da-k3s-ip`); firewall `da-allow-k3s-public` mở tcp 80, 8083, 30292 cho tag `k3s`.
-- Frontend: `http://34.143.239.56` (hostPort 80), backend: `http://34.143.239.56:8083` (hostPort 8083), webhook Flux: NodePort 30292.
+- VM `da-k3s` có IP tĩnh `34.143.239.56` (address `da-k3s-ip`); DNS Cloudflare `da.daidq.io.vn` (A, DNS only) trỏ về IP này.
+- Firewall `da-allow-k3s-public` chỉ mở tcp 80, 443 cho tag `k3s`.
+- nginx chạy trực tiếp trên VM (ngoài Flux), chứng chỉ Let's Encrypt do certbot cấp và tự gia hạn (`certbot.timer`):
+  - `https://da.daidq.io.vn/` → frontend `127.0.0.1:3000`
+  - `https://da.daidq.io.vn/api/` → backend `127.0.0.1:8083`
+  - `https://da.daidq.io.vn/hook/` → Flux Receiver NodePort `127.0.0.1:30292`
+- Cài lại nginx trên VM mới:
+  ```sh
+  sudo apt-get install -y nginx certbot python3-certbot-nginx
+  # chép phần server :80 trong host/nginx-da.conf (bỏ các dòng "managed by Certbot") vào /etc/nginx/sites-available/da
+  sudo ln -sf /etc/nginx/sites-available/da /etc/nginx/sites-enabled/da && sudo rm -f /etc/nginx/sites-enabled/default
+  sudo nginx -t && sudo systemctl reload nginx
+  sudo certbot --nginx -d da.daidq.io.vn --redirect --agree-tos --register-unsafely-without-email -n
+  ```
+- Bucket `gs://da-ptit-book` cho phép CORS từ `https://da.daidq.io.vn` (upload trực tiếp bằng signed URL).
 - Pull image: SA của VM cần `artifactregistry.reader`; CronJob `do-an/ar-pull-secret` ghi token vào secret `ar-pull` mỗi 10 phút.
 
 ### 5. Push và cấu hình GitHub
@@ -92,9 +106,9 @@ Trong **cả 2 repo** DA_Backend và DA_Frontend (Settings → Secrets and varia
 
 | Loại     | Tên                   | Giá trị                                           |
 |----------|-----------------------|---------------------------------------------------|
-| Secret   | `FLUX_WEBHOOK_URL`    | `http://34.143.239.56:30292` + webhookPath ở trên |
+| Secret   | `FLUX_WEBHOOK_URL`    | `https://da.daidq.io.vn` + webhookPath ở trên |
 | Secret   | `FLUX_WEBHOOK_TOKEN`  | `FLUX_WEBHOOK_TOKEN` trong `gitops/secrets.env`   |
-| Variable | `NEXT_PUBLIC_API_URL` | `http://34.143.239.56:8083/api` (chỉ frontend) |
+| Variable | `NEXT_PUBLIC_API_URL` | `https://da.daidq.io.vn/api` (chỉ frontend) |
 
 ## Vận hành
 
