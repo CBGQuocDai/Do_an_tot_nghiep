@@ -25,7 +25,7 @@ spec:
       containers:
         - name: backend
           # Tag do ImageUpdateAutomation tự cập nhật theo marker $imagepolicy, không sửa tay
-          image: asia-southeast1-docker.pkg.dev/do-an-tot-nghiep-516616/da/da-backend:7a00d60-1797683638 # {"$imagepolicy": "flux-system:da-backend"}
+          image: asia-southeast1-docker.pkg.dev/do-an-tot-nghiep-516616/da/da-backend:6f01c3e-1797684558 # {"$imagepolicy": "flux-system:da-backend"}
           ports:
             - name: http
               containerPort: 8083
